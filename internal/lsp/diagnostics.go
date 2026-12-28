@@ -20,6 +20,10 @@ func (s *Server) sendDiagnostics(uri, text string, diags diag.List) {
 	diags = diag.FilterIgnored(diags, text)
 	lspDiags := make([]lspDiagnostic, 0, len(diags))
 	for _, d := range diags {
+		// unusedImportDiagnostics already publishes a precise, dimmable H001 hint.
+		if d.Code == "W041" {
+			continue
+		}
 		line := d.Line - 1
 		if line < 0 {
 			line = 0

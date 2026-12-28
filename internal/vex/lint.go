@@ -16,8 +16,8 @@ func Lint(file *parser.File, opts Options) diag.List {
 	if file == nil {
 		return nil
 	}
-	var warnings diag.List
 	fileName := diagFileName(file, opts)
+	warnings := lintNamedImports(file, fileName)
 	a11y := a11yContext{routerAlias: detectRouterImportAlias(file)}
 	a11y.collectLabelTargets(file)
 
@@ -27,6 +27,43 @@ func Lint(file *parser.File, opts Options) diag.List {
 		warnings = append(warnings, lintComponentA11y(comp, fileName, a11y)...)
 	}
 
+	return warnings
+}
+
+func lintNamedImports(file *parser.File, fileName string) diag.List {
+	if len(file.GoxImports) == 0 {
+		return nil
+	}
+	used := make(map[string]bool)
+	file.WalkComponentRefs(func(name string) { used[name] = true })
+
+	var warnings diag.List
+	seen := make(map[string]int)
+	for _, imp := range file.GoxImports {
+		if !imp.IsNamed || imp.IsCSS || imp.IsExport {
+			continue
+		}
+		for _, item := range imp.Items {
+			name := item.Alias
+			if name == "" {
+				name = item.Name
+			}
+			if first, ok := seen[name]; ok {
+				warnings = append(warnings, diag.Diagnostic{
+					File: fileName, Line: imp.Line, Severity: diag.Warning, Code: "W042",
+					Message: fmt.Sprintf("duplicate import %q (first imported on line %d)", name, first),
+				})
+				continue
+			}
+			seen[name] = imp.Line
+			if !used[name] {
+				warnings = append(warnings, diag.Diagnostic{
+					File: fileName, Line: imp.Line, Severity: diag.Warning, Code: "W041",
+					Message: fmt.Sprintf("unused import %q from %q", name, imp.From),
+				})
+			}
+		}
+	}
 	return warnings
 }
 

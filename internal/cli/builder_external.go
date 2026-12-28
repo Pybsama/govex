@@ -263,53 +263,7 @@ func collectUnresolvedComponentTags(f *parser.File) map[string]bool {
 		needed[name] = true
 	}
 
-	var walkNode func(n parser.Node)
-	walkNode = func(n parser.Node) {
-		switch x := n.(type) {
-		case *parser.ElementNode:
-			if x == nil {
-				return
-			}
-			if x.IsComponent {
-				addNeeded(x.Tag)
-			}
-			for _, ch := range x.Children {
-				walkNode(ch)
-			}
-		case *parser.GoBlockNode:
-			if x == nil {
-				return
-			}
-			for _, seg := range x.Segments {
-				if seg.Element != nil {
-					walkNode(seg.Element)
-				}
-			}
-		}
-	}
-
-	for _, comp := range f.Components {
-		walkNode(comp.View)
-		for _, er := range comp.EarlyReturns {
-			walkNode(er.View)
-		}
-	}
-
-	var walkRoutes func(entries []parser.RouteEntry)
-	walkRoutes = func(entries []parser.RouteEntry) {
-		for _, e := range entries {
-			if e.Kind != parser.RouteRedirect && e.Kind != parser.RouteGroup {
-				addNeeded(e.Target)
-			}
-			for _, lay := range e.Layouts {
-				addNeeded(lay)
-			}
-			walkRoutes(e.Children)
-		}
-	}
-	for _, rb := range f.Routes {
-		walkRoutes(rb.Entries)
-	}
+	f.WalkComponentRefs(addNeeded)
 	return needed
 }
 

@@ -282,3 +282,5 @@ When a parent re-renders with updated nested content, GoVex refreshes `children`
 | `W037` | Warning | Non-hidden `<input>`, `<select>`, or `<textarea>` has no accessible name: no non-empty `aria-label`, `aria-labelledby`, or `title`, no enclosing `<label>`, and no `<label for="...">` that matches its `id`. Inputs of type `hidden`, `submit`, `reset`, `button`, `image`, or a dynamic `type={...}` are skipped. |
 | `W038` | Warning | `<div>` or `<span>` has an `onClick` handler without an interactive `role` (not `presentation`/`none`) and a `tabindex`; prefer `<button type="button">`. |
 | `W040` | Warning | A component declares more than seven props, excluding `children` and `nav`. Group related props in a struct or use `pkg/flow` for shared state. For an intentional exception, put `// @gox-ignore W040` above the component. |
+| `W041` | Warning | A named `from ... use` import is unused. Reference its local name (the alias after `as`, when present) in a component or route, or remove it from the list. |
+| `W042` | Warning | Two named imports bind the same local name in one file. Remove the duplicate or give the symbols distinct aliases. |
